@@ -1,7 +1,12 @@
 const cartKey = 'shopproject.kr4.cart.v1';
 const cartLimit = 99;
-let cartMemory = [];
-let cartStorageAvailable = true;
+const promoCode = 'SHOP10';
+const cartStore = createLocalStore(cartKey, value => {
+  // В первой версии под этим ключом сохранялся только массив товаров.
+  const items = normalizeCart(Array.isArray(value) ? value : value?.items);
+  const promo = items.length && value?.promo === promoCode ? promoCode : '';
+  return {items, promo, orders: normalizeOrders(value?.orders)};
+});
 
 function normalizeCart(value) {
   if (!Array.isArray(value)) return [];
@@ -16,68 +21,31 @@ function normalizeCart(value) {
   return Array.from(quantities, ([id, quantity]) => ({id, quantity}));
 }
 
-function readCart() {
-  if (!cartStorageAvailable) return cartMemory;
-  let raw;
-  try {
-    raw = localStorage.getItem(cartKey);
-  } catch {
-    cartStorageAvailable = false;
-    return cartMemory;
-  }
-  try {
-    cartMemory = normalizeCart(JSON.parse(raw));
-  } catch {
-    cartMemory = [];
-  }
-  return cartMemory;
-}
-
-function changeCart(change) {
-  function save() {
-    const current = readCart().map(entry => ({...entry}));
-    const next = change(current);
-    if (next === null) return false;
-    cartMemory = normalizeCart(next);
-    if (cartStorageAvailable) {
-      try {
-        localStorage.setItem(cartKey, JSON.stringify(cartMemory));
-      } catch {
-        cartStorageAvailable = false;
-      }
-    }
-    renderCart();
-    return true;
-  }
-
-  // Две вкладки могут одновременно менять одну и ту же корзину.
-  return navigator.locks ? navigator.locks.request(cartKey, save) : Promise.resolve(save());
-}
-
 function changeQuantity(id, action) {
   const item = findProductById(products, id);
   if (!item || !item.isAvailable) return Promise.resolve(false);
-  return changeCart(entries => {
+  return cartStore.update(state => {
+    const entries = state.items;
     const entry = entries.find(line => line.id === id);
-    if (!entry) return action === 'add' ? [...entries, {id, quantity: 1}] : null;
-    if (action === 'remove') return entries.filter(line => line.id !== id);
+    if (!entry) return action === 'add' ? {...state, items: [...entries, {id, quantity: 1}]} : null;
+    if (action === 'remove') return {...state, items: entries.filter(line => line.id !== id)};
     const delta = action === 'decrease' ? -1 : 1;
     const quantity = entry.quantity + delta;
     if (quantity < 1 || quantity > cartLimit) return null;
-    entry.quantity = quantity;
-    return entries;
+    return {...state, items: entries.map(line => line.id === id ? {id, quantity} : line)};
   });
 }
 
-function cartTotals(entries) {
+function cartTotals(entries, promo = '') {
   let quantity = 0;
-  let total = 0;
+  let subtotal = 0;
   for (const entry of entries) {
     const item = findProductById(products, entry.id);
     quantity += entry.quantity;
-    total += item.price * entry.quantity;
+    subtotal += item.price * entry.quantity;
   }
-  return {quantity, total};
+  const percent = promo === promoCode ? 10 : 0;
+  return {quantity, subtotal, discount: calculateDiscount(subtotal, percent), total: calculateFinalPrice(subtotal, percent)};
 }
 
 function quantityButton(item, label, action, disabled = false) {
@@ -114,10 +82,19 @@ function cartRow(entry) {
 }
 
 function renderCart() {
-  const entries = readCart();
-  const {quantity, total} = cartTotals(entries);
+  const state = cartStore.read();
+  const entries = state.items;
+  const {quantity, subtotal, discount, total} = cartTotals(entries, state.promo);
   document.querySelectorAll('[data-cart-count]').forEach(node => { node.textContent = quantity; });
   document.querySelectorAll('[data-cart-total]').forEach(node => { node.textContent = formatPrice(total); });
+  document.querySelectorAll('[data-cart-subtotal]').forEach(node => { node.textContent = formatPrice(subtotal); });
+  document.querySelectorAll('[data-cart-discount]').forEach(node => { node.textContent = '−' + formatPrice(discount); });
+  document.querySelectorAll('[data-discount-line]').forEach(row => { row.hidden = !state.promo; });
+  const promoForm = document.getElementById('promo-form');
+  if (promoForm) {
+    promoForm.hidden = Boolean(state.promo);
+    document.getElementById('remove-promo').hidden = !state.promo;
+  }
 
   const list = document.querySelector('#cart-list');
   if (list) {
@@ -146,14 +123,45 @@ function renderCart() {
       return row;
     });
     summary.replaceChildren(...rows);
-    form.dataset.cart = JSON.stringify(entries);
+    form.dataset.cart = cartSignature(state);
   }
 }
 
 function initCart() {
+  const form = document.getElementById('promo-form');
+  if (form) initPromoForm(form);
+  cartStore.subscribe(renderCart);
   renderCart();
-  window.addEventListener('storage', event => {
-    if (event.key === cartKey || event.key === null) renderCart();
+  initOrderHistory();
+}
+
+function initPromoForm(form) {
+  const input = form.elements.code;
+  const error = document.getElementById('promo-error');
+  const remove = document.getElementById('remove-promo');
+  function clearError() {
+    input.removeAttribute('aria-invalid');
+    error.textContent = '';
+  }
+  input.addEventListener('input', clearError);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (input.value.trim().toUpperCase() !== promoCode) {
+      input.setAttribute('aria-invalid', 'true');
+      error.textContent = 'Промокод не найден. Проверьте написание.';
+      input.focus();
+      return;
+    }
+    const applied = await cartStore.update(state => state.items.length ? {...state, promo: promoCode} : null);
+    if (applied) {
+      clearError();
+      form.reset();
+      remove.focus();
+    }
   });
-  window.addEventListener('pageshow', renderCart);
+  remove.addEventListener('click', async () => {
+    await cartStore.update(state => ({...state, promo: ''}));
+    clearError();
+    input.focus();
+  });
 }

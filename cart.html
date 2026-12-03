@@ -11,7 +11,10 @@
   <script src="js/theme.js" defer></script>
   <script src="js/data.js" defer></script>
   <script src="js/products.js" defer></script>
+  <script src="js/storage.js" defer></script>
   <script src="js/view.js" defer></script>
+  <script src="js/selections.js" defer></script>
+  <script src="js/orders.js" defer></script>
   <script src="js/cart.js" defer></script>
   <script src="js/validation.js" defer></script>
   <script src="js/modal.js" defer></script>
@@ -26,6 +29,7 @@
       <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
         <a href="index.html">Главная</a>
         <a href="catalog.html">Каталог</a>
+        <a href="catalog.html?favorites=1">Избранное</a>
         <a href="contacts.html">Контакты</a>
       </nav>
       <a class="mobile-catalog" href="catalog.html">Каталог товаров</a>
@@ -42,8 +46,22 @@
     <div class="checkout-layout" id="cart-filled" hidden>
       <section aria-labelledby="cart-items-title"><h2 id="cart-items-title">Товары в корзине</h2><ul class="cart-list" id="cart-list"></ul></section>
       <aside class="panel total-panel"><h2>Ваш заказ</h2><p class="receipt-row"><span>Количество, шт.</span><strong data-cart-count>0</strong></p>
+        <form class="promo-form" id="promo-form">
+          <div class="field"><label for="promo-code">Промокод</label><input id="promo-code" name="code" type="text" autocomplete="off" maxlength="32" aria-describedby="promo-hint promo-error"></div>
+          <button class="button button--secondary" type="submit">Применить</button>
+          <small class="hint" id="promo-hint">Код SHOP10 даёт скидку 10% на корзину.</small>
+          <small class="field-error" id="promo-error" role="status"></small>
+        </form>
+        <p class="receipt-row" data-discount-line hidden><span>Товары</span><strong data-cart-subtotal></strong></p>
+        <p class="receipt-row discount-row" data-discount-line hidden><span>Скидка SHOP10 · 10%</span><strong data-cart-discount></strong></p>
+        <button type="button" class="text-control" id="remove-promo" hidden>Убрать промокод</button>
         <p class="receipt-total"><span>Итого</span><strong data-cart-total>0 ₽</strong></p><a class="button button--primary" href="order.html">Перейти к оформлению</a></aside>
     </div>
+    <section class="section" id="order-history" aria-labelledby="history-title">
+      <div class="section-head"><h2 id="history-title">История заказов</h2></div>
+      <p class="muted" id="history-empty">Здесь появятся последние пять заказов, оформленных в этом браузере.</p>
+      <ol class="history-list" id="history-list"></ol>
+    </section>
   </main>
   <p class="visually-hidden" id="shop-status" role="status" aria-live="polite"></p>
   <footer class="site-footer">

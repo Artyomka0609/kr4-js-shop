@@ -15,7 +15,8 @@ function initShoppingButtons() {
       clearTimeout(timers.get(button));
       timers.set(button, setTimeout(() => { button.textContent = 'В корзину'; }, 1400));
     }
-    const totals = cartTotals(readCart());
+    const state = cartStore.read();
+    const totals = cartTotals(state.items, state.promo);
     status.textContent = item.title + '. В корзине ' + totals.quantity + ' шт. на ' + formatPrice(totals.total) + '.';
   });
 }
@@ -63,6 +64,7 @@ if (featuredGrid) {
 }
 renderProductPage();
 if (document.querySelector('#catalog-controls')) initCatalog();
+initSelections();
 initCart();
 initShoppingButtons();
 initRequestForms();

@@ -11,8 +11,11 @@
   <script src="js/theme.js" defer></script>
   <script src="js/data.js" defer></script>
   <script src="js/products.js" defer></script>
+  <script src="js/storage.js" defer></script>
   <script src="js/view.js" defer></script>
+  <script src="js/selections.js" defer></script>
   <script src="js/catalog.js" defer></script>
+  <script src="js/orders.js" defer></script>
   <script src="js/cart.js" defer></script>
   <script src="js/validation.js" defer></script>
   <script src="js/modal.js" defer></script>
@@ -27,6 +30,7 @@
       <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
         <a href="index.html">Главная</a>
         <a href="catalog.html" aria-current="page">Каталог</a>
+        <a href="catalog.html?favorites=1">Избранное</a>
         <a href="contacts.html">Контакты</a>
       </nav>
       <a class="mobile-catalog" href="catalog.html">Каталог товаров</a>
@@ -38,7 +42,7 @@
   <main class="wrap main" id="main" tabindex="-1">
     <noscript><p class="notice">Для работы каталога, корзины и формы включите JavaScript в браузере.</p></noscript>
     <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="index.html">Главная</a><span aria-current="page">Каталог</span></nav>
-    <div class="page-title"><h1>Каталог товаров</h1><a href="#comparison">Сравнить характеристики</a></div>
+    <div class="page-title"><h1>Каталог товаров</h1><a href="#comparison">К сравнению · <span data-compare-count>0/3</span></a></div>
     <form id="catalog-controls" autocomplete="off" novalidate>
       <div class="catalog-toolbar">
         <div class="field"><label for="search">Поиск по названию</label><input id="search" name="q" type="search" placeholder="Например, Sony или K380"></div>
@@ -63,15 +67,20 @@
           <button type="reset" class="button button--secondary">Сбросить</button>
         </aside>
         <section class="catalog-results" aria-labelledby="catalog-label">
-          <div class="section-head"><h2 id="catalog-label">Товары</h2><span id="catalog-result-count" class="muted" role="status" aria-live="polite"></span></div>
+          <div class="section-head"><h2 id="catalog-label">Товары</h2><label class="check"><input type="checkbox" name="favorites" id="favorites-only"> Только избранное</label><span id="catalog-result-count" class="muted" role="status" aria-live="polite"></span></div>
           <div class="product-grid" id="catalog-grid"></div>
           <div id="catalog-empty" class="empty-state" hidden><h3>Ничего не найдено</h3><p>Измените запрос или сбросьте фильтры.</p><button type="button" class="button button--secondary" id="clear-empty">Сбросить все фильтры</button></div>
         </section>
       </div>
     </form>
     <section id="comparison" class="section" aria-labelledby="comparison-title">
-      <div class="section-head"><h2 id="comparison-title">Сравнение характеристик</h2></div>
-      <div class="table-scroll" role="region" aria-labelledby="comparison-title" tabindex="0">
+      <div class="section-head"><h2 id="comparison-title" tabindex="-1">Сравнение моделей</h2></div>
+      <p class="muted" id="comparison-hint">Нажмите «Сравнить» в карточках товаров, чтобы сопоставить характеристики до трёх моделей.</p>
+      <div id="selected-comparison" class="table-scroll" role="region" aria-label="Выбранные модели" tabindex="0" hidden>
+        <table class="comparison-table comparison-table--selected"><caption class="visually-hidden">Характеристики выбранных моделей</caption><thead></thead><tbody></tbody></table>
+      </div>
+      <h3 id="all-models-title" class="comparison-subtitle">Все модели каталога</h3>
+      <div class="table-scroll" role="region" aria-labelledby="all-models-title" tabindex="0">
         <table class="comparison-table"><caption class="visually-hidden">Сравнение девяти моделей</caption>
           <thead><tr><th scope="col">Модель</th><th scope="col">Категория</th><th scope="col">Подключение</th><th scope="col">Особенности</th><th scope="col">Вес</th><th scope="col">Питание</th><th scope="col">Наличие</th><th scope="col">Цена</th></tr></thead>
           <tbody id="comparison-rows"></tbody>

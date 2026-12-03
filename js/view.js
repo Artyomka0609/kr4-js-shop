@@ -91,7 +91,7 @@ function createProductCard(item) {
   const details = element('details', 'product-card__specs');
   details.append(element('summary', '', 'Характеристики'), specsTable(item));
   body.append(stockLabel(item), heading, element('p', 'product-card__description', item.description),
-    details, priceLabel(item), productActions(item));
+    details, priceLabel(item), productActions(item), selectionActions(item));
   card.append(media, body);
   return card;
 }
@@ -122,7 +122,7 @@ function renderProductPage() {
   const category = element('a', 'category-link', categories[item.category]);
   category.href = 'catalog.html?category=' + encodeURIComponent(item.category);
   information.append(category, element('h1', '', item.title), stockLabel(item),
-    element('p', 'lead', item.description), priceLabel(item), productActions(item));
+    element('p', 'lead', item.description), priceLabel(item), productActions(item), selectionActions(item));
   container.append(media, information);
   const specs = document.querySelector('#product-specifications');
   specs.append(specsTable(item));

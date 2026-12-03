@@ -35,24 +35,19 @@ function resetRequestForm(form) {
 
 async function finishCheckout(form) {
   const formArea = document.querySelector('#order-filled');
-  const expected = formArea.dataset.cart;
-  const entries = readCart();
-  const total = cartTotals(entries);
-  const cleared = await changeCart(current => {
-    if (!current.length || JSON.stringify(current) !== expected) return null;
-    return [];
-  });
-  if (!cleared) {
+  const order = await placeCartOrder(formArea.dataset.cart);
+  if (!order) {
     renderCart();
-    form.querySelector('[data-form-status]').textContent = 'Состав корзины изменился. Проверьте товары перед оформлением.';
+    form.querySelector('[data-form-status]').textContent = 'Корзина изменилась. Проверьте товары и итоговую сумму.';
     return;
   }
   form.reset();
   formArea.hidden = true;
   document.querySelector('#order-empty').hidden = true;
   const success = document.querySelector('#order-success');
-  success.querySelector('p').textContent = 'Количество товаров — ' + total.quantity + '. Сумма — ' +
-    formatPrice(total.total) + '. Учебная заявка оформлена.';
+  const quantity = order.items.reduce((sum, line) => sum + line.quantity, 0);
+  success.querySelector('p').textContent = 'Заказ №' + order.id + '. Количество товаров — ' + quantity +
+    '. Итоговая сумма — ' + formatPrice(order.total) + '.';
   success.hidden = false;
   success.querySelector('h2').focus();
 }
@@ -87,9 +82,13 @@ function initRequestForms() {
           await finishCheckout(form);
         } else {
           const success = document.getElementById(form.dataset.success);
-          success.querySelector('p').textContent = form.dataset.productName
-            ? 'Учебная заявка оформлена на товар «' + form.dataset.productName + '».'
-            : 'Учебная заявка по теме «' + form.elements.topic.selectedOptions[0].textContent + '» принята.';
+          const item = findProductById(products, form.dataset.productId);
+          if (item && form.elements.topic.value === 'product') {
+            await placeQuickOrder(item);
+            success.querySelector('p').textContent = 'Учебный заказ на товар «' + item.title + '» сохранён в истории заказов.';
+          } else {
+            success.querySelector('p').textContent = 'Учебная заявка по теме «' + form.elements.topic.selectedOptions[0].textContent + '» принята.';
+          }
           form.reset();
           form.hidden = true;
           success.hidden = false;

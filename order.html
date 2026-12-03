@@ -11,7 +11,10 @@
   <script src="js/theme.js" defer></script>
   <script src="js/data.js" defer></script>
   <script src="js/products.js" defer></script>
+  <script src="js/storage.js" defer></script>
   <script src="js/view.js" defer></script>
+  <script src="js/selections.js" defer></script>
+  <script src="js/orders.js" defer></script>
   <script src="js/cart.js" defer></script>
   <script src="js/validation.js" defer></script>
   <script src="js/modal.js" defer></script>
@@ -26,6 +29,7 @@
       <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
         <a href="index.html">Главная</a>
         <a href="catalog.html">Каталог</a>
+        <a href="catalog.html?favorites=1">Избранное</a>
         <a href="contacts.html">Контакты</a>
       </nav>
       <a class="mobile-catalog" href="catalog.html">Каталог товаров</a>
@@ -76,9 +80,11 @@
     <p class="hint">Учебная форма. Контактные данные проверяются только в браузере.</p>
   </form></section>
       <aside class="panel total-panel"><h2>Ваш заказ</h2><ul class="receipt" id="order-items"></ul>
+        <p class="receipt-row" data-discount-line hidden><span>Товары</span><strong data-cart-subtotal></strong></p>
+        <p class="receipt-row discount-row" data-discount-line hidden><span>Скидка SHOP10 · 10%</span><strong data-cart-discount></strong></p>
         <p class="receipt-total"><span>Итого</span><strong data-cart-total>0 ₽</strong></p><a href="cart.html">Изменить корзину</a></aside>
     </div>
-    <section class="success" id="order-success" hidden><h2 tabindex="-1">Заказ оформлен</h2><p></p><a class="button button--primary" href="catalog.html">Вернуться в каталог</a></section>
+    <section class="success" id="order-success" hidden><h2 tabindex="-1">Заказ оформлен</h2><p></p><div class="product-actions"><a class="button button--primary" href="cart.html#order-history">История заказов</a><a class="button button--text" href="catalog.html">Вернуться в каталог</a></div></section>
   </main>
   <dialog class="order-dialog" id="order-dialog" aria-labelledby="quick-title">
     <div class="dialog-head"><h2 id="quick-title">Заявка</h2><button class="button button--small" data-close-dialog type="button">Закрыть</button></div>

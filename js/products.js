@@ -1,9 +1,10 @@
 const rubles = new Intl.NumberFormat('ru-RU', {
   style: 'currency', currency: 'RUB', minimumFractionDigits: 0, maximumFractionDigits: 2
 });
+const rublesWithKopecks = new Intl.NumberFormat('ru-RU', {style: 'currency', currency: 'RUB'});
 
 function formatPrice(price) {
-  return rubles.format(price);
+  return (Number.isInteger(price) ? rubles : rublesWithKopecks).format(price);
 }
 
 function calculateDiscount(price, discountPercent) {

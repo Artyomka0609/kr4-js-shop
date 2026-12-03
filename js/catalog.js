@@ -26,13 +26,14 @@ function initCatalog() {
     fields.min.value = params.get('min') || '';
     fields.max.value = params.get('max') || '';
     fields.available.checked = params.get('available') === '1';
+    fields.favorites.checked = params.get('favorites') === '1';
   }
 
   function writeUrl() {
     const url = new URL(location.href);
     const pairs = {q: fields.q.value.trim(), category: fields.category.value === 'all' ? '' : fields.category.value,
       sort: fields.sort.value === 'default' ? '' : fields.sort.value, min: fields.min.value,
-      max: fields.max.value, available: fields.available.checked ? '1' : ''};
+      max: fields.max.value, available: fields.available.checked ? '1' : '', favorites: fields.favorites.checked ? '1' : ''};
     for (const [key, value] of Object.entries(pairs)) {
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
@@ -53,9 +54,16 @@ function initCatalog() {
       minPrice: Number.isNaN(min) ? 0 : min,
       maxPrice: Number.isNaN(max) ? Infinity : max
     });
-    renderProducts(results, filtered);
-    count.textContent = 'Показано ' + filtered.length + ' из ' + products.length;
-    empty.hidden = filtered.length !== 0;
+    const visible = fields.favorites.checked ? filtered.filter(item => selections.favorites.includes(item.id)) : filtered;
+    renderProducts(results, visible);
+    count.textContent = 'Показано ' + visible.length + ' из ' + products.length;
+    empty.hidden = visible.length !== 0;
+    const noFavorites = fields.favorites.checked && !selections.favorites.length;
+    empty.querySelector('h3').textContent = noFavorites ? 'В избранном пока пусто' : 'Ничего не найдено';
+    empty.querySelector('p').textContent = noFavorites ? 'Отметьте товары кнопкой «В избранное» в каталоге.' : 'Измените запрос или сбросьте фильтры.';
+    const nav = document.getElementById('site-nav');
+    nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    nav.querySelector(fields.favorites.checked ? '[href="catalog.html?favorites=1"]' : '[href="catalog.html"]').setAttribute('aria-current', 'page');
     writeUrl();
   }
 
@@ -64,6 +72,7 @@ function initCatalog() {
     fields.category.value = 'all';
     fields.sort.value = 'default';
     fields.available.checked = false;
+    fields.favorites.checked = false;
     fields.min.value = '';
     fields.max.value = '';
     updateCatalog();
@@ -100,6 +109,16 @@ function initCatalog() {
   window.addEventListener('popstate', () => {
     readUrl();
     updateCatalog();
+  });
+  document.addEventListener('favoriteschange', () => {
+    if (!fields.favorites.checked) return;
+    const focused = results.contains(document.activeElement) ? document.activeElement.dataset : null;
+    updateCatalog();
+    if (focused) {
+      const buttons = Array.from(results.querySelectorAll('button[data-action="favorites"]'));
+      const next = buttons.find(button => button.dataset.productId === focused.productId) || buttons[0];
+      (next || fields.favorites).focus({preventScroll: true});
+    }
   });
   readUrl();
   displayFilters();

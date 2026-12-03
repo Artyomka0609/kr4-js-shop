@@ -9,7 +9,7 @@ function initOrderDialog() {
     if (item && !item.isAvailable) return;
     opener = trigger || document.querySelector('main');
     resetRequestForm(form);
-    form.dataset.productName = item ? item.title : '';
+    form.dataset.productId = item ? item.id : '';
     form.elements.topic.value = item ? 'product' : 'consultation';
     productName.textContent = item ? createProductSummary(item) : '';
     productName.hidden = !item;
